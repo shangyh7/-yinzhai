@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>阴债</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* 版式：夜里的墨色底，顶部是会褪色的名字，中间一张纸质手札，底部三个抽屉。朱砂只用在印章与警示上。 */
+:root{--ink:#10171a;--ink2:#192226;--line:#2c3a3e;--paper:#e6dbc2;--paper2:#d3c4a0;--text:#231d15;--mute:#7a6c52;--cin:#a82b20;--cin2:#e2604b;--jade:#86aaa0;--gold:#c9a54a;--display:"Ma Shan Zheng","STKaiti","Kaiti SC","KaiTi",serif;--body:"Noto Serif SC","Songti SC","STSong","SimSun",serif;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);font-family:var(--body);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit}
+</style>
+</head>
+<body>
+<style>
+#app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+#hud{flex:none;padding:10px 16px 8px;border-bottom:1px solid var(--line);background:var(--ink)}
+.hr{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dt{font-size:14px;letter-spacing:.12em;color:var(--paper2)}
+.dt b{font-weight:600;color:var(--paper);margin-left:.6em}
+.pips{display:flex;gap:6px}
+.pip{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--gold);background:var(--gold);transition:background .6s}
+.pip.off{background:transparent}
+.nm{font-family:var(--display);font-size:38px;line-height:1.15;letter-spacing:.14em;margin-top:2px;min-height:44px}
+.nm span{display:inline-block;transition:opacity 1.6s,filter 1.6s}
+.vit{display:flex;gap:14px;font-size:14px;color:var(--paper2)}
+.vit b{font-weight:600;color:var(--paper);font-variant-numeric:tabular-nums}
+.vit .low b{color:var(--cin2)}
+.ns{font-size:12px;color:var(--jade);letter-spacing:.1em}
+</style>
+<div id="app">
+  <header id="hud">
+    <div class="hr"><div class="dt" id="dt"></div><div class="pips" id="pips"></div></div>
+    <div class="hr"><div><div class="nm" id="nm"></div><div class="ns" id="ns"></div></div><div class="vit" id="vit"></div></div>
+  </header>
+  <style>
+  #main{flex:1;min-height:0;overflow-y:auto;padding:16px 16px 12px;scroll-behavior:auto}
+  .card{background:var(--paper);background-image:linear-gradient(180deg,rgba(255,255,255,.18),rgba(0,0,0,.06));color:var(--text);border-radius:3px;padding:20px 20px 16px;box-shadow:0 1px 0 #fff3 inset,0 10px 24px #0008;animation:rise .35s ease-out}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card p{margin:0 0 .9em;font-size:17px;line-height:1.95}
+  .card h2{font-family:var(--display);font-weight:400;font-size:28px;line-height:1.3;margin:0 0 .5em;letter-spacing:.06em;text-wrap:balance}
+  .card .sys{font-size:14px;line-height:1.7;color:var(--mute)}
+  .q{margin:0 0 1em;padding:12px 14px;background:var(--paper2);border-left:3px solid var(--cin);font-family:var(--display);font-size:20px;line-height:1.8;letter-spacing:.04em}
+  .rolls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .roll{display:inline-flex;align-items:baseline;gap:.5em;border:1.5px solid var(--text);padding:3px 9px;font-size:13px;line-height:1.5;animation:stamp .35s ease-out}
+  .roll i{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;font-size:16px}
+  .roll u{text-decoration:none;font-weight:600}
+  .roll.ok{color:var(--text)}
+  .roll.bad{color:var(--cin);border-color:var(--cin)}
+  .roll em{font-style:normal;color:var(--mute);font-size:12px}
+  @keyframes stamp{from{transform:scale(1.25);opacity:0}to{transform:none;opacity:1}}
+  .notes{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
+  .nt{font-size:13px;line-height:1.4;padding:3px 9px;border:1px dashed var(--mute);color:var(--text)}
+  .nt.name{border-color:#4b6b64;color:#2f4a44}
+  .nt.san,.nt.hp{border-color:var(--cin);color:var(--cin)}
+  .nt.clue,.nt.hand{border-color:#8a6b1c;color:#6b520f}
+  .prog{display:flex;gap:18px;font-size:15px;margin:0 0 1em}
+  .prog span{letter-spacing:.2em}
+  .endt{text-align:center;margin:6px 0 14px}
+  .endt .stamp{display:inline-block;border:3px solid var(--cin);color:var(--cin);font-family:var(--display);font-size:42px;line-height:1;padding:10px 18px;transform:rotate(-4deg);letter-spacing:.12em}
+  .endt .es{margin-top:12px;font-size:14px;color:var(--mute);letter-spacing:.14em}
+  .hook{border-top:1px solid var(--paper2);padding-top:12px;font-size:14px;color:var(--mute);line-height:1.8}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;font-size:14px;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+  .stats b{font-weight:600}
+  </style>
+  <main id="main"><article class="card" id="card"></article><div id="choices"></div></main>
+  <style>
+  #choices{display:grid;gap:10px;margin-top:14px;padding-bottom:6px}
+  .ch{display:block;width:100%;text-align:left;background:var(--ink2);border:1px solid #3a4a4e;border-radius:3px;padding:12px 14px;min-height:48px;cursor:pointer;color:var(--paper)}
+  .ch:hover{border-color:var(--gold)}
+  .ch:focus-visible,.tab:focus-visible,.go:focus-visible,.sx:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .ch b{display:block;font-weight:600;font-size:16px;line-height:1.5}
+  .ch small{display:block;font-size:13px;color:#a9b3a6;margin-top:2px;line-height:1.5}
+  .ch[disabled]{opacity:.5;cursor:default;border-style:dashed}
+  .ch[disabled]:hover{border-color:#3a4a4e}
+  </style>
+  <nav id="tabs" style="flex:none">
+    <style>
+    #tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+    .tab{background:none;border:0;padding:12px 4px;font-size:15px;letter-spacing:.2em;color:var(--paper2);cursor:pointer;min-height:48px}
+    .tab:hover{color:var(--paper)}
+    </style>
+    <button class="tab" data-tab="hand">手札</button><button class="tab" data-tab="clue">线索</button><button class="tab" data-tab="bag">行装</button>
+  </nav>
+</div>
+<style>
+#sheet{position:fixed;inset:0;display:none;background:#000a;z-index:5}
+#sheet.on{display:block}
+#sp{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;max-height:86%;overflow-y:auto;background:var(--ink2);border-top:2px solid var(--gold);padding:14px 16px calc(20px + env(safe-area-inset-bottom));animation:rise .25s ease-out}
+#sp h3{font-family:var(--display);font-weight:400;font-size:24px;letter-spacing:.14em;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+.sx{background:none;border:1px solid #3a4a4e;border-radius:3px;padding:6px 12px;font-size:14px;cursor:pointer;font-family:var(--body);letter-spacing:.1em}
+.sc{background:var(--paper);color:var(--text);border-radius:3px;padding:12px 14px;margin-bottom:10px}
+.sc h4{margin:0 0 6px;font-size:14px;letter-spacing:.12em;color:var(--mute);font-weight:600}
+.sc p{margin:0;font-size:15px;line-height:1.8}
+.sc .q{font-size:18px;margin:0;border-left-color:var(--cin)}
+.sc.un{background:transparent;border:1px dashed #3a4a4e;color:#8d9a93}
+.sc.un h4{color:#8d9a93}
+.em{color:#8d9a93;font-size:14px;line-height:1.8}
+.bl{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.bl span:last-child{color:var(--paper2);text-align:right}
+</style>
+<div id="sheet"><div id="sp"></div></div>
+<style>
+#title{display:none;min-height:100%;flex-direction:column;justify-content:center;gap:18px;max-width:560px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 22px 28px;overflow-y:auto}
+body.is-title #app{display:none}
+body.is-title #title{display:flex}
+.tt{display:flex;gap:22px;align-items:flex-start;justify-content:center;margin:6px 0 4px}
+.vt{writing-mode:vertical-rl;display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+.vt .big{font-family:var(--display);font-size:96px;line-height:1.1;letter-spacing:.1em;color:var(--paper)}
+.vt .sub{font-size:15px;letter-spacing:.4em;color:var(--paper2);margin-top:10px}
+.seal{border:2.5px solid var(--cin2);color:var(--cin2);font-family:var(--display);font-size:20px;line-height:1.3;padding:6px 8px;transform:rotate(3deg);margin-top:8px;text-align:center}
+.lede{font-size:17px;line-height:1.95;margin:0;color:var(--paper)}
+.how{margin:0;padding:0 0 0 1.2em;font-size:15px;line-height:1.9;color:var(--paper2)}
+.how li{margin-bottom:.4em}
+.tb{display:grid;gap:10px;margin-top:4px}
+.go{background:var(--paper);color:var(--text);border:0;border-radius:3px;padding:14px;font-size:18px;letter-spacing:.3em;cursor:pointer;min-height:52px;font-weight:600}
+.go.alt{background:transparent;color:var(--paper);border:1px solid var(--paper2);letter-spacing:.1em;font-size:16px;font-weight:400}
+.foot{font-size:13px;color:#8d9a93;margin:0;text-align:center}
+</style>
+<div id="title"></div>
+
+<script>
+(function(){
+'use strict';
+/* ===== 基础数据：调查员林知微的技能（均为百分骰，掷出点数不高于数值为成功） ===== */
+var SK={'图书馆使用':70,'侦查':55,'心理学':55,'聆听':60,'说服':50,'追踪':35,'潜行':30,'闪避':30,'斗殴':25,'神秘学':35,'敏捷':60,'智力':75,'意志':65};
+var SOCIAL={'说服':1,'心理学':1};
+var DATES=['初九','初十','十一','十二','十三','十四','十五'];
+var DIFFN={n:'普通',h:'困难',x:'极难'};
+var R=function(n){return Math.floor(Math.random()*n)};
+var dr=function(n,s){var t=0;for(var i=0;i<n;i++)t+=1+R(s);return t};
+var dv=function(s){var m=/^(\d+)D(\d+)$/i.exec(s);return m?dr(+m[1],+m[2]):+s};
+var S=null;
+
+var HD={
+ tel1:{t:'电报一',q:'青禾镇沈宅 林知微收<br>外婆已逝 母闻讯晕倒 速归<br>姨母 发自苏州'},
+ ledger:{t:'账本抄本',q:'立借据人沈氏秀贞，今因女兰病笃，凭福寿斋作保、女兰庚帖为押，向阴司库房借阳寿二十七年。限至丙寅年七月十五，期满归还。利以名抵，岁岁计息，名尽则还本。<br>立约人：沈秀贞（押）　钤印：同裕典'},
+ sachet:{t:'香囊纸签与残庚帖',q:'纸签：阿微<br>红纸（残）：……兰……光绪六年八月……<br>（日期与时辰处被水渍洇没）'},
+ tel2:{t:'电报二',q:'母昨夜晕厥 医言难言 速想办法 姨母'},
+ rules:{t:'《阴债规》残页',q:'第二条：本息可易，以等价之物偿者，库房亦收。<br>第三条：期满不偿，则收债人之名，以抵其息。<br>（以下残缺）'},
+ gazette:{t:'县志摘页',q:'“钱氏绝嗣，家业归族”一条，中间“仲贤”二字被一团墨迹覆盖，像是有人反复涂过。<br>同一卷里另有一条：“同裕典，光绪间歇业，屋无人敢赁。”'},
+ file:{t:'警局旧卷宗',q:'同裕典当铺，光绪间歇业，屋无人敢赁。<br>沈秀贞、钱仲贤二名，已被涂黑。<br>钱仲贤之子，于钱家走水后离世。'},
+ qianCopy:{t:'契约条款抄本',q:'账只认账本上写下的名字。<br>涂改或错写者，该条无效。'},
+ dun:{t:'催款单',q:'台启沈氏外孙（名讳模糊）：<br>阳寿二十七年，利以名抵，期满在即。尚欠本寿二十七年，利名一枚。限七月十五子时，同裕典候教。<br>账房谨启<br><br>【背面】<br>出镇西，沿河北行，过废桥，见招牌残“裕”字半边者是。子时立于门前，自呼己名三遍，门自开。名不符者，不得入。'},
+ tel3:{t:'姨母回电',q:'母生于光绪六年八月初六辰时，请勿以此行险。<br>姨母'}
+};
+var CL={
+ C1:['借据抄本','外祖母借阳寿二十七年，期至七月十五，利以名抵。以福寿斋作保，以庚帖为押。'],
+ C2:['遗忘','镇上的人正在忘记外祖母，也将忘记你。'],
+ C3:['纸扎替身','阁楼里有一个与你面容一致的纸扎人，是为转嫁预备的。它只是容器，须写入一个真实存在者的名字才有效，空壳不收。'],
+ C4:['借债仪式','在福寿斋后院，以纸扎账本、生辰八字和名字为凭，来收债的是一个穿长衫的先生。'],
+ C5:['外祖母的声音','“别还，去找周家，账只认纸上的名。”'],
+ C6:['钱家的下场','还债的人被世界遗忘，名字被抹去，家人也认不出他。'],
+ C7:['漏洞一','账只认账本上写下的名字，涂改或错写，该条无效。'],
+ C8:['漏洞二','债可以用等价物偿还，不一定是名字。'],
+ C9:['账房的锚','烧掉账本，契约即失效，但母亲的寿数立刻到期。钱家烧过抄本，儿子当夜断气。'],
+ C10:['入口','镇外的同裕典当铺。中元夜子时，在门口三呼自己的名字。']
+};
+var PI={
+ lock:{t:'外祖母留下的银锁',s:'带年月、有来历的贴身物 · 抵本寿 13.5 年',y:13.5,need:'lock',lost:'外祖母的银锁不在了。你下意识摸向颈下，摸到的是空的，却想不起那里本该有什么。'},
+ book:{t:'随身那本旧书',s:'带批注与年月的贴身物 · 抵本寿 13.5 年',y:13.5,need:'book',lost:'随身的那本旧书不见了，行李里有一个刚好那么大的空。'},
+ sachet:{t:'外祖母缝的香囊',s:'亡者的遗物 · 抵利名半枚',n:.5,need:'sachet',lost:'香囊也不在了。你只记得有人在灯下缝过一样东西。'},
+ nick:{t:'你的小名“阿微”',s:'只在亲人口中用过的名 · 抵利名半枚',n:.5,lost:'从此没有人叫过你“阿微”，你也想不起这个称呼。'},
+ memA:{t:'老宅后院里每个暑假的那一天',s:'一段与外祖母相关的记忆 · 抵利名半枚',n:.5,lost:'你不再记得童年某个夏天的后院。'},
+ memB:{t:'外祖母教你认的第一个字',s:'一段与外祖母相关的记忆 · 抵利名半枚',n:.5,lost:'你想不起外祖母教你认的第一个字是什么，只记得那只手很暖。'},
+ memC:{t:'她哄你睡时哼的调子',s:'一段与外祖母相关的记忆 · 抵利名半枚',n:.5,lost:'那支调子你哼到一半就断了，怎么也接不上。'}
+};
+
+function fresh(){return{day:1,ap:1,apMax:1,name:10,san:65,hp:10,silver:20,clue:{},hand:{},item:{lock:1,book:1},f:{},seen:{},gengtie:'none',q:[],rolls:[],notes:[],dazed:false,neg:null,pay:null,burn:null,lost:[],cur:null}}
+
+/* ===== 机制函数 ===== */
+function note(t,k){S.notes.push({t:t,k:k})}
+function clue(c){if(S.clue[c])return false;S.clue[c]=1;note('线索 '+c+'：'+CL[c][0],'clue');return true}
+function hand(h){if(S.hand[h])return;S.hand[h]=1;note('手札：'+HD[h].t,'hand')}
+function nameLoss(n){S.name=Math.max(0,S.name-n);note(n>1?'名字淡去了好几分':'名字又淡了一分','name')}
+function hpLoss(n){S.hp-=n;note('生命 −'+n,'hp')}
+function check(sk,diff,o){
+ o=o||{};diff=diff||'n';var t=SK[sk],net=(o.bonus||0)-(o.pen||0),adj='';
+ if(SOCIAL[sk]&&!o.nosoc){
+  if(S.name>=1&&S.name<=3){net--;adj='名字已淡，加惩罚骰'}
+  else if(S.name<=6){diff=diff==='n'?'h':'x';adj='名字渐淡，难度提高'}
+ }
+ var need=diff==='n'?t:diff==='h'?Math.floor(t/2):Math.floor(t/5);
+ var u=R(10),ts=[],i;for(i=0;i<1+Math.abs(net);i++)ts.push(R(10)*10);
+ var tens=net>0?Math.min.apply(null,ts):net<0?Math.max.apply(null,ts):ts[0];
+ var v=tens+u;if(v===0)v=100;
+ var r={sk:o.lab||sk,diff:diff,need:need,t:t,v:v,ok:v<=need,fum:v===100||(t<50&&v>=96),net:net,adj:adj};
+ S.rolls.push(r);return r;
+}
+function loseSan(n){
+ if(n<=0)return;S.san=Math.max(0,S.san-n);note('理智 −'+n,'san');
+ if(n>=5){var r=check('智力','n',{lab:'智力（理智冲击）'});if(!r.ok){S.dazed=true;note('一时失神，下一个时段会恍惚而过','san')}}
+}
+function sanCheck(spec){
+ var p=spec.split('/'),v=1+R(100),ok=v<=S.san,loss=dv(ok?p[0]:p[1]);
+ S.rolls.push({sk:'理智',need:S.san,t:S.san,v:v,ok:ok,san:1,diff:'n',net:0,adj:''});
+ loseSan(loss);return loss;
+}
+function D(p,c,x){var d={p:p||[],c:c||[],rolls:S.rolls,notes:S.notes};if(x)for(var k in x)d[k]=x[k];S.rolls=[];S.notes=[];return d}
+function B(t,a,p,s,x){return{t:t,a:a||'hub',p:p||{},s:s||'',x:x||0}}
+function CONT(a,p,t){return B(t||'继续',a||'hub',p)}
+function slotName(){var sl=S.day===1?['黄昏']:S.day===7?['上午','下午']:['上午','下午','傍晚'];return sl[Math.min(sl.length-1,S.apMax-S.ap)]}
+function dateStr(){return '七月'+DATES[S.day-1]}
+
+/* ===== 场景动作表：每个动作修改状态，返回一个可存档的画面描述 ===== */
+var A={};
+A.title=function(){return{kind:'title',p:[],c:[],rolls:[],notes:[]}};
+A.new=function(){S=fresh();return A.intro()};
+A.continue=function(){try{var s=JSON.parse(localStorage.getItem('yinzhai-save'));if(s&&s.day&&s.cur){S=s;return S.cur}}catch(e){}return A.new()};
+
+A.intro=function(){
+ hand('tel1');
+ return D([{h:'第一日 · 黄昏'},
+  '你在黄昏时分抵达青禾镇。渡口的船夫把你放下就掉头走了，没有问你的名字。石板路上积着一层薄薄的潮气，镇子安静得有些过分。',
+  '沈家老宅在巷子尽头，门上贴着一张七天前的白纸，字迹被雨水浇开，你辨认了很久，才勉强认出“沈”字的半边。',
+  {q:HD.tel1.q},
+  {sys:'中元夜是七月十五，今天是七月初九。你只有这一个黄昏，然后是第一夜。右下角的“手札”里，收着你拿到的每一张纸。'}
+ ],[B('推开老宅的门','hub')]);
+};
+
+var HUBL={1:'天快黑了。你只来得及做一件事，之后是第一夜。',2:'昨夜的灯油味还留在屋里。今天有三个时段可用。',3:'镇上的铺子都开了门。从今天起，你可以走进青禾镇。',4:'日头落得比昨天快。',5:'人们见到你，都要先问一遍姓名。',6:'中元前一日，街上满是供品摊。离子时只剩一天一夜。',7:'中元。今天过了，就没有明天可以谈。'};
+function places(){
+ var L=[],d=S.day,f=S.f;
+ L.push(['shen','沈家老宅','书房暗格 · 阁楼 · 堂屋']);
+ if(!S.clue.C2)L.push(['chen','隔壁陈阿婆','在门口择菜的邻居']);
+ if(d>=2&&(S.clue.C1||S.clue.C5a||d>=3))L.push(['zhou','福寿斋','纸扎铺 · 周福根']);
+ if(d>=2)L.push(['records','镇公所','县志、镇志与户籍册']);
+ if(d>=3&&!(S.clue.C6&&S.clue.C7&&S.clue.C9))L.push(['qian','钱家旧宅','门敞着，院里有人在写字']);
+ if(f.unGui&&!f.guiBroken)L.push(['gui','水边小屋','阿桂婆 · 问米']);
+ if(f.unPol&&!f.polDone)L.push(['police','警局','值班巡警']);
+ if(d>=2)L.push(['post','电报局','拍往苏州']);
+ if(d>=6)L.push(['market','街市供品摊','中元夜用得上的东西']);
+ if(d>=3)L.push(['ferry','渡口','离开青禾镇？']);
+ return L;
+}
+A.hub=function(){
+ if(S.name<=0)return A.forced({why:'zero'});
+ if(S.ap<=0)return A.night();
+ if(S.dazed){S.dazed=false;S.ap--;return D(['你盯着墙上的一块水渍看了很久，等回过神来，这个时段已经过去了。'],[CONT('hub')])}
+ var C=places().map(function(p){return B(p[1],'loc',{id:p[0]},p[2])});
+ C.push(B('回老宅歇息，等入夜','night',{},'结束今天剩下的时段'));
+ return D([{h:dateStr()+' · '+slotName()},HUBL[S.day],{sys:'距中元夜还有 '+(7-S.day)+' 天 · 今天还剩 '+S.ap+' 个时段。每件事耗一个时段。'}],C);
+};
+
+A.loc=function(a){
+ var id=a.id,C=[],P=[],f=S.f;
+ if(id==='shen'){
+  P.push({h:'沈家老宅'},'堂屋、书房和阁楼都积着灰，哪里都值得花一个时段。');
+  if(!S.clue.C1)C.push(B('撬开书房书案下的暗格','act',{k:'study'},'侦查 · 耗1个时段'));
+  if(!S.clue.C3)C.push(B('上阁楼看看','act',{k:'attic'},'侦查 · 耗1个时段'));
+  if(!S.clue.C2)C.push(B('细看堂屋供桌上的旧照片','act',{k:'photo'},'侦查（困难）· 耗1个时段'));
+  if(S.clue.C3&&!S.item.effigy)C.push(B('把阁楼的纸扎人搬下楼','take',{},'不耗时段'));
+  if(!C.length)P.push('这座宅子你已经翻遍了。');
+ }else if(id==='chen'){
+  P.push({h:'隔壁'},'陈阿婆坐在门口择菜。你要打听外祖母的事，她多半帮不上忙。');
+  C.push(B('过去搭话','act',{k:'chen'},'心理学 · 耗1个时段'));
+ }else if(id==='zhou'){
+  P.push({h:'福寿斋'},'门面窄小，柜台后挂着一排彩纸，空气里有浆糊和竹篾的味道。');
+  if(!S.clue.C4){
+   if(f.zhouCool===S.day)C.push(B('与周福根谈','act',{k:'zhouTalk'},'他躲进了后屋，今天不肯再见',1));
+   else C.push(B(S.clue.C1?'报出“沈秀贞”，把账本末页的红签递给他':'报出外祖母的名字，请他说说当年','act',{k:'zhouTalk'},'说服 · 耗1个时段'));
+  }
+  if(f.zhouTrust&&!(S.clue.C8&&S.clue.C9))C.push(B('请他拿出父亲留下的《阴债规》，再追问烧账会怎样','act',{k:'zhou2'},'耗1个时段 · 他已经被说动'));
+  if(!S.clue.C8)C.push(B('翻后屋的暗格','act',{k:'zhouBack'},'侦查（困难）· 耗1个时段'));
+  if(!S.clue.C4)C.push(B('翻柜台下的旧账簿','act',{k:'zhouBook'},'图书馆使用 · 耗1个时段'));
+  if(S.day>=6)C.push(B('请周福根帮你备齐中元夜的东西','act',{k:'zhouD6'},'耗1个时段'));
+ }else if(id==='records'){
+  P.push({h:'镇公所'},'县志与镇志放在二楼的木架上，书记员打着瞌睡。');
+  C.push(B('翻县志与镇志','act',{k:'records'},'图书馆使用 · 耗1个时段'));
+ }else if(id==='qian'){
+  P.push({h:'钱家旧宅'},'大门敞着，院子里积满落叶。一个老人坐在走廊下，用毛笔在墙上写字，写完一遍就用衣袖擦掉，再从头写起。');
+  C.push(B('走进院子，和他说话','act',{k:'qian1'},'心理学 · 耗1个时段 · 理智可能受损'));
+ }else if(id==='gui'){
+  P.push({h:'水边小屋'},'窗台上摆着一只米碗。阿桂婆坐在米缸后，双目灰白，却像在看你。她先摸了摸你的手，才报出价钱：五个银元。');
+  C.push(B('付五个银元，请她问米','act',{k:'gui'},'聆听 / 意志 · 名字会淡一分 · 5银元',S.silver<5?'银元不够':0));
+ }else if(id==='police'){
+  P.push({h:'警局'},'值班的巡警靠着椅背，听你说话时在看窗外。');
+  if(S.name>=7)C.push(B('请他翻旧卷宗','act',{k:'pol',m:'free'},'你的名字还清楚，不必检定 · 耗1个时段'));
+  else{C.push(B('请他翻旧卷宗，好好说','act',{k:'pol',m:'p'},'说服（困难）· 耗1个时段'));C.push(B('塞三个银元','act',{k:'pol',m:'b'},'不检定 · 3银元',S.silver<3?'银元不够':0))}
+ }else if(id==='post'){
+  P.push({h:'电报局'},'柜台后的伙计问你要拍给谁，又问了一遍你的名字。每封一个银元，回电一般在次日清晨送到。');
+  C.push(B('问母亲病情','act',{k:'post1'},'1银元 · 耗1个时段'));
+  C.push(B('请姨母把母亲庚帖上的生辰八字（含时辰）发来','act',{k:'post2'},f.askedG?'已经请过，回电在次日到':'1银元 · 耗1个时段',f.askedG?1:0));
+ }else if(id==='market'){
+  P.push({h:'街市'},'街上满是中元供品摊，香烛、纸钱、火油与火柴都能买到，摊主会提醒你：“中元夜路上，多备些。”');
+  C.push(B(S.item.kit?'再逛一圈':'买下香烛、纸钱、火油与火柴','act',{k:'market'},'现金或信用评级均可 · 耗1个时段'));
+ }else if(id==='ferry'){
+  P.push({h:'渡口'},'河面上起着薄雾，船夫坐在船头抽烟。');
+  C.push(B('想离开青禾镇','act',{k:'ferry'},'耗1个时段'));
+ }
+ C.push(B('返回','hub'));
+ return D(P,C);
+};
+A.take=function(){S.item.effigy=1;note('获得：纸扎人（替身）','hand');return D(['你把纸扎人抱下楼，靠在堂屋的墙边。它的脸朝着门，像在等人。'],[CONT()])};
+
+A.act=function(a){
+ var k=a.k,r,P;
+ switch(k){
+ case 'study':
+  S.ap--;r=check('侦查');
+  if(r.ok){clue('C1');hand('ledger');S.f.tag=1;sanCheck('0/1D3');
+   return D(['书案下的木板敲起来声音发空。你撬开它，暗格里放着一本用红绳扣起的账本。','账本末页贴着一张红签，写着“福寿斋保”，并钤着一枚“同裕典”红印。借据上是外祖母的笔迹，写到“女兰庚帖为押”那一句，你多看了一眼。',{q:HD.ledger.q}],[CONT()])}
+  return D(['你把书房的地板、书架背板、墙角敲了一遍又一遍，声音都差不多。一个时段就这样过去了。',{sys:'失败只耗时间，可以换个时段再试。'}],[CONT()]);
+ case 'attic':
+  S.ap--;r=check('侦查');
+  if(r.ok){clue('C3');sanCheck('0/1D3');
+   return D(['阁楼的横梁下排着一列纸扎人。最里面的那个，穿着与你平日一样的衣裳，脸画得与你一模一样，眉间点着一点朱砂。','纸扎人脱底贴着一张黄纸，写着一个“替”字。这是外祖母当年为转嫁预备的替身，但她最终没有用。'],[B('把它搬下楼','take'),B('留在原处','hub')])}
+  S.f.atticFail=1;
+  return D(['阁楼里灰很厚，你只摸到一排蒙着白纸的东西。天色暗下来，你没敢细看就退了出来。'],[CONT()]);
+ case 'photo':
+  S.ap--;r=check('侦查','h');
+  if(r.ok){clue('C2');sanCheck('0/1');return D(['堂屋供桌上立着一帧旧照片，照片里的老妇人面部灰白，像被人用橡皮擦过。你凑近细看，才发现是有人一点一点把她的面容磨去了。'],[CONT()])}
+  return D(['照片上的老妇人面容很淡，你看了很久，说不清是年头太久，还是别的缘故。'],[CONT()]);
+ case 'chen':
+  S.ap--;S.seen.chen=1;S.f.unGui=1;r=check('心理学');
+  P=['陈阿婆在门口择菜，笑着抬头看你，像在看一位过路的客人。','“沈家？这宅子空了好些年了。”你报出“沈秀贞”三个字，她重复了一遍，说：“名字好听，可没听过。”','她又想了想：“你要是真找人，镇东水边住着个问米的阿桂婆，专替人问亡人的，去问她吧。”'];
+  if(r.ok){clue('C2');sanCheck('0/1');P.push('你盯着她的脸看了很久。她没有说谎，她是真的不记得，一点遮掩都没有。')}
+  else P.push('她的冷淡让你以为是镇上人排外。也许镇志或旧照片里能看出点什么。');
+  return D(P,[CONT()]);
+ case 'zhouTalk':
+  S.ap--;S.seen.zhou=1;r=check('说服');
+  if(r.ok){clue('C4');clue('C7');sanCheck('0/1D3');S.f.zhouTrust=1;S.f.unGui=1;S.f.unPol=1;
+   return D(['周福根站在柜台后，听见你报出名字时，手里的刀停了一下。他起先只说“这事不归我管”，说完又自己接着往下说。','二十七年前他父亲主持，他自己端香案。借债需要三样东西：生辰八字、一件贴身物、一个名字。外祖母当夜在后院烧了纸扎账本，来的不是鬼，是一个穿长衫的先生，说话客气，带着算盘。契书当夜盖的是同裕典的印，那家当铺早就关了门。','“账是认生辰的，哪一页是谁的，全凭庚帖对。”他回头看了一眼后屋的帘子，“他记不住谁欠的，只认账上写的名字。”','“真要问下去，镇东水边的阿桂婆问过米，衙门里也有卷宗。”他顿了顿，“我爹留的东西，下回再说。”'],[CONT()])}
+  S.f.zhouCool=S.day;
+  return D(['周福根低头削着竹篾，只说：“这事不归我管。”你再问，他就进了后屋。',{sys:'他今天不会再见你，明天可以再来。'}],[CONT()]);
+ case 'zhou2':
+  S.ap--;clue('C8');clue('C9');hand('rules');
+  return D(['周福根把后屋的帘子放下，才压低声音开口。他从暗格里取出父亲留下的《阴债规》，只剩几页残页。',{q:HD.rules.q},'“烧账，你别想。”他说，“钱家那位烧过。账一毁，账上系着的寿数就一起到期，他儿子当夜断了气。”'],[CONT()]);
+ case 'zhouBack':
+  S.ap--;r=check('侦查','h');
+  if(r.ok){clue('C8');hand('rules');return D(['后屋的墙板后有一个暗格。你摸到一叠残页，纸面发脆，封皮写着《阴债规》。',{q:HD.rules.q}],[CONT()])}
+  return D(['后屋堆满竹篾和浆糊桶，你翻了许久，只翻出一些纸花。'],[CONT()]);
+ case 'zhouBook':
+  S.ap--;r=check('图书馆使用');
+  if(r.ok){clue('C4');sanCheck('0/1D3');return D(['柜台下压着几册旧账簿。你一页页翻，翻到一页夹着无人认得的外来字符，旁边的小字记着：借债仪式，要生辰八字、一件贴身物、一个名字，在福寿斋后院，纸扎账本。','借主一栏写着“沈氏秀贞”，字迹你认得。']  ,[CONT()])}
+  return D(['旧账簿的字太小，你翻到眼睛发涩，没有找到要找的那几页。'],[CONT()]);
+ case 'zhouD6':
+  S.ap--;S.f.kitHint=1;P=['周福根已经想不起你叫什么，只记得你姓沈。他还是把你让进后屋，倒了一碗凉茶。'];
+  if(!S.clue.C1){clue('C1');hand('ledger');P.push('“你外婆的借据，我这里有一份作保的抄本。”他从抽屉里翻出来，红绳、红印，和你原本该在老宅找到的那本一样。')}
+  if(!S.clue.C4){clue('C4');P.push('他把借债那夜的经过又讲了一遍，讲到端香案那段，手一直在抖。')}
+  if(!S.clue.C7){clue('C7');hand('qianCopy');P.push('“账只认账上写的名字，涂改、错写的，那一条就不作数。”他说，“我爹说的。”')}
+  if(!S.clue.C8){clue('C8');hand('rules');P.push('他取出《阴债规》的残页，推到你面前。')}
+  if(!S.clue.C9){clue('C9');P.push('“烧账更别想。钱家那位烧过，儿子当夜就没了。”')}
+  P.push('“去那种地方，要备三样：香烛敬门，纸钱开路，火油与火柴防身。纸扎的东西怕火，那边的人也怕。”');
+  P.push('“要抵债，得是带着年月、有来历的东西，空壳不收。贴身之物值钱，名字更值钱，名字一样重的，也行。纸人只是容器，要写进一个真实存在的名字才有用。”');
+  P.push('“还有，庚帖上的时辰要对，差一个字，账就不认。”');
+  return D(P,[CONT()]);
+ case 'gui':
+  S.ap--;S.silver-=5;S.seen.gui=1;nameLoss(1);r=check('意志','n',{lab:'聆听／意志'});
+  P=['她把一把米放在你手里，念着外祖母的生辰（不念名字，她说“名字烫手”）。然后声音从她喉咙里出来，与她自己的声音截然不同。'];
+  if(r.fum){sanCheck('1/1D6');S.f.guiBroken=1;
+   P.push('第二个声音在她喉咙里笑了一声，口气客气而疏离。阿桂婆当场晕倒，醒来后什么都不记得。','这次问米得不到什么，她也不肯再问第二次。');
+   return D(P,[CONT()])}
+  if(r.ok){clue('C5');S.clue.C5a=1;clue('C10');
+   P.push('你屏住呼吸，听清了完整的话：“别还……账只认纸上的名……去找周家……”','你追问那个地方。她低声说：“子时，镇外，同裕典，在门口喊自己的名字，喊三声。”');
+   return D(P,[B('追问：账里有没有别的办法？','guiAsk',{},'聆听（困难）· 不耗时段',S.clue.C8?'你已经知道了':0),CONT('hub',{},'道谢告辞')])}
+  P.push('你只听到破碎的音节，像隔着水。米碗里的米，微微塌下去一块。');
+  return D(P,[CONT()]);
+ case 'qian1':
+  S.ap--;S.seen.qian=1;sanCheck('0/1D4');r=check('心理学');
+  P=['老人温和、客气，请你坐下。他不记得自己的名字，只问：“先生可知道，我叫什么？”'];
+  if(r.ok){clue('C6');P.push('你看出了他的平静是怎么来的。二十年前他为保家业借了阴债，还清之后，家人也不认识他了。镇上的人能看见他，却记不住他是谁。')}
+  else P.push('他的平静让你不知如何开口，你只觉得那间屋子里的空气被人抽走了一块。');
+  return D(P,[B('追问：先生当年试过什么办法？','qian2',{},'说服（困难）· 不耗时段'),CONT('hub',{},'告辞')]);
+ case 'records':
+  S.ap--;r=check('图书馆使用');
+  if(r.ok){clue('C6');clue('C2');hand('gazette');S.f.pawnDead=1;sanCheck('0/1');
+   return D(['你在县志里翻出了线索。',{q:HD.gazette.q}],[CONT()])}
+  return D(['县志太厚，你翻到天色偏西，也没找到要找的那几页。'],[CONT()]);
+ case 'pol':
+  S.ap--;if(a.m==='b')S.silver-=3;
+  var ok=a.m==='free'||a.m==='b'?true:check('说服','h').ok;
+  if(ok){clue('C9');hand('file');sanCheck('0/1');S.f.pawnDead=1;S.f.polDone=1;
+   return D(['巡警翻出了旧卷宗，念给你听。',{q:HD.file.q}],[CONT()])}
+  return D(['巡警敷衍你几句，说卷宗不在。他又看了一眼窗外。',{sys:'次日再来，仍有机会。'}],[CONT()]);
+ case 'post1':
+  S.ap--;S.silver--;return D(['你拍出电报：“母病如何”。伙计问你名字，你答了，他才记下。','回电当场送到：','母昏睡未醒 医言难言 候你 姨母'].slice(0,2).concat([{q:'母昏睡未醒 医言难言 候你<br>姨母'}]),[CONT()]);
+ case 'post2':
+  S.ap--;S.silver--;S.f.askedG=S.day;
+  return D(['你拍出电报：“请告知母亲庚帖上完整生辰八字，含时辰，急。”','伙计说，回电明早送到。'],[CONT()]);
+ case 'market':
+  S.ap--;S.item.kit=1;note('获得：香烛、纸钱、火油与火柴','hand');
+  return D(['你在摊子上挑了香烛、纸钱，又买了一壶火油和两盒火柴。摊主不要现钱，记在了沈家的账上。','“中元夜路上，多备些。”他说，说完看着你，像是忘了自己刚才说过什么。'],[CONT()]);
+ case 'ferry':
+  S.ap--;nameLoss(1);
+  return D(['船夫不再记得要载你。你站在渡口等了很久，雾越来越厚。你沿着河岸走了一段，再抬头时，发现自己走回了镇口。'],[CONT()]);
+ }
+ return A.hub();
+};
+A.guiAsk=function(){
+ var r=check('聆听','h');
+ if(r.ok){clue('C8');hand('rules');return D(['你问到了“账里的办法”。阿桂婆的声音停了一停：“本息可易，以等价之物偿者，库房亦收。”'],[CONT()])}
+ return D(['你问不出更多。她的声音散了。'],[CONT()]);
+};
+A.qian2=function(){
+ var r=check('说服','h');S.f.unGui=1;S.f.unPol=1;
+ var P=['他停了很久，才像想起什么：“试过的。问米的瞎眼婆子，衙门里报过案，也求过周家扎纸铺。”'];
+ if(r.ok){clue('C7');clue('C9');hand('qianCopy');
+  P.push('“账只认账本上写下的名字，改了，就没我的事了。”他曾用涂改抄本上名字的办法躲过一年。','讲到烧账，他停顿，皱眉：“后来我烧了抄本，当夜儿子就断了气。”说完，他换了话题。');
+  return D(P,[CONT()])}
+ P.push('你再问，他只说天气，说镇上的米价，又从头写起了墙上的字。');
+ return D(P,[CONT()]);
+};
+
+/* ===== 夜间事件 ===== */
+A.night=function(){
+ if(S.name<=0)return A.forced({why:'zero'});
+ S.q=[];var d=S.day;
+ if(d===1)S.q.push('shadow');
+ if(S.f.atticFail&&!S.f.atticDone)S.q.push('effigy');
+ if(d===2)S.q.push('tel2');
+ if(d===3)S.q.push('clerk');
+ if(d===4)S.q.push('inn');
+ if(d===5)S.q.push('dun');
+ if(d===6)S.q.push('zhouVisit');
+ if(d===7)S.q.push('gate');
+ return A.nn();
+};
+A.nn=function(){var e=S.q.shift();if(!e)return A.dawn();return A['ev_'+e]()};
+A.ev_shadow=function(){
+ sanCheck('1/1D4');
+ return D([{h:'第一夜'},'子时前后，隔壁房间传来缝衣的沙沙声。你推开门，看见屋中一盏油灯下坐着一个老妇人，正低头缝一个香囊。她抬起头，脸上一片空白，却像在对你笑。'],
+  [B('走近，听她说什么','shadow2',{m:'listen'},'聆听'),B('伸手去碰她','shadow2',{m:'touch'},'名字会淡一分'),B('退到门边，不出声','shadow2',{m:'wait'})]);
+};
+A.shadow2=function(a){
+ var P=[],r;
+ if(a.m==='listen'){r=check('聆听');
+  if(r.ok){S.clue.C5a=1;note('线索 C5（前半句）：别还，去找周家','clue');P.push('她的声音断断续续，你俯身凑近，才拼出那几个字：“别……还……去……周家……”')}
+  else{nameLoss(1);P.push('你只听见啜泣一样的气音，什么也拼不出来。你再靠近一步，她的轮廓淡了一层，你忽然觉得自己的名字也跟着轻了一点。')}
+ }else if(a.m==='touch'){nameLoss(1);P.push('你的手穿过了她。那一瞬你像是被人从身上抽走了一个字。她仍低着头，声音断断续续：“别……还……”')}
+ else P.push('你站在门边没有动。她的声音断断续续，你只听清零碎的“别……”，其余的都散在灯影里。');
+ P.push('她缝完最后一针，把香囊放在桌上，然后消失了。');
+ S.item.sachet=1;hand('sachet');S.gengtie='fragment';
+ P.push('香囊里有一张纸签，写着你的小名“阿微”。纸签下还压着一张褪色的红纸，是一张残缺的庚帖，只剩“兰”字和“光绪六年八月”几个字，日期与时辰处被水渍洇没了。');
+ if(!S.clue.C1){S.f.tag=1;clue('C1');hand('ledger');nameLoss(1);sanCheck('0/1D3');
+  P.push('她消失的地方，书房的门自己开了一条缝。你顺着那条缝走进去，书案下的木板，正好是空的那一块。暗格里放着一本用红绳扣起的账本。')}
+ return D(P,[B('熬到天亮','nn')]);
+};
+A.ev_effigy=function(){
+ S.f.atticDone=1;
+ return D([{h:'床前'},'半夜，你被一种被注视的感觉弄醒。床前站着一个人，穿着你平日的衣裳，眉间点着一点朱砂，脸与你一模一样。',{sys:'它没有动。你得稳住自己。'}],[B('定住心神，看着它','effigy2',{},'心理学')]);
+};
+A.effigy2=function(){
+ var r=check('心理学','n',{nosoc:1}),P;
+ if(r.ok)P=['你一寸一寸把视线挪开，又挪回来，直到确信那只是一张画出来的脸。'];
+ else{sanCheck('0/1D4');P=['你没能稳住。那张脸在黑暗里像在慢慢变成真的。']}
+ clue('C3');
+ P.push('天亮时，它仍站在原处。它脱底的黄纸上写着一个“替”字。');
+ return D(P,[B('起身','nn')]);
+};
+A.ev_tel2=function(){
+ hand('tel2');
+ return D([{h:'第二夜'},'傍晚，一封电报送到门口，送电报的人念出的收件人名字不对，你还是把它接了过来。',{q:HD.tel2.q},'夜深以后，镇上每一扇窗都亮着灯，却没有一扇窗在看向这边。明天，该去镇上找答案了。'],[B('睡下','nn')]);
+};
+A.ev_clerk=function(){
+ sanCheck('0/1D4');
+ return D([{h:'第三夜'},'三声敲门，不快不慢。门外站着一个身披白纸的纸扎伙计，手里捧着一把算盘。它不说话，只拨了一下算盘，然后进屋。',{sys:'它走得很慢。你有几息的时间决定怎么办。'}],
+  [B('吹灯，躲到柜子后面','clerk',{m:'hide'},'潜行 · 已吹灯，有奖励骰'),B('从后窗翻出去','clerk',{m:'flee'},'敏捷'),B('抓起油灯，点它的纸衣','clerk',{m:'fire'},'敏捷 · 纸扎怕火')]);
+};
+A.clerk=function(a){
+ var P=[],ok=false,r;
+ if(a.m==='hide'){r=check('潜行','n',{bonus:1});ok=r.ok}
+ else if(a.m==='flee'){r=check('敏捷');ok=r.ok}
+ else{r=check('敏捷');ok=r.ok;
+  if(ok){var hp=10,n=0;P.push('你抢先把灯油泼向它的纸衣，白纸卷起橙色的边。');
+   while(hp>0&&n<4){n++;hp-=dr(1,6)*2;if(hp>0&&R(100)<40){var x=dr(1,6);hpLoss(x);P.push('它烧着也不出声，抬手抓了你一把。')}}
+   P.push('纸扎的伙计在火里蜷成一团，最后只剩一把算盘珠子散在地上。');
+  }
+ }
+ if(!ok){var y=R(100)<40?dr(1,6):0;
+  if(y){hpLoss(y);P.push('你没躲开。它先出了手，一把抓在你肩上。')}else P.push('你没躲开，它的手擦着你的衣襟过去了。');
+  P.push('它在算盘上拨了几下，像是在账上记了一笔，转身出了门。');
+ }else if(a.m==='hide')P.push('你屏住呼吸，从柜门缝里看着它在屋里绕了一圈。算盘声一下一下，很慢。它没有找到你，拨了一下算盘，出去了。');
+ else if(a.m==='flee')P.push('你翻出后窗，在院墙边蹲了很久，等那串算盘声远了才回屋。');
+ if(S.hp<=0){S.hp=1;nameLoss(1);P.push('你撑不住昏了过去。醒来时天已微亮，身上的疼还在。')}
+ return D(P,[B('继续','nn')]);
+};
+A.ev_inn=function(){
+ return D([{h:'第四夜'},'夜里你去客栈讨一碗热汤面。客栈老板端着面过来，招呼你：“沈家的孩子，慢用。”他笑得很真诚，不像在开玩笑。'],[B('纠正他：我叫林知微','inn2',{m:1}),B('不作声，吃面','inn2',{m:0})]);
+};
+A.inn2=function(a){
+ return D(a.m?['“林先生，对，林先生。”他连声赔不是。你低头吃面，听见他在柜台后面对伙计说：“沈家的孩子，汤要添么？”']:['你低头吃面。他在柜台后面对伙计说：“沈家的孩子要添汤，快去。”他的笑里没有恶意，只是不再记得你叫什么。'],[B('回老宅','nn')]);
+};
+A.ev_dun=function(){
+ sanCheck('0/1D3');hand('dun');clue('C10');
+ return D([{h:'第五夜'},'有人把一张催款单塞进门缝，纸是热的。你拾起它，门外有一个白纸扎的背影，正沿着巷子走远。',{q:HD.dun.q},{sys:'催款单背面写明了路线与开门的方式。'}],[B('跟着那个背影出去','dun2',{m:'follow'},'追踪'),B('留在屋里','dun2',{m:'stay'})]);
+};
+A.dun2=function(a){
+ var P;
+ if(a.m==='follow'){var r=check('追踪');
+  if(r.ok)P=['你远远跟着它出了镇西，沿河北行，过了一座废桥，在一间招牌只剩“裕”字半边的门面前，它不见了。','门紧闭，没有动静。你守了很久，什么也没有发生。期限是中元夜子时，门不会提前开启。'];
+  else P=['你跟丢了。巷子尽头只有一阵算盘声，渐渐远了。你想起催款单背面写的路线，也就够了。'];
+ }else P=['你没有出门。纸上的字在灯下一行行变淡，又在你眨眼的工夫重新变黑。'];
+ return D(P,[B('回屋','nn')]);
+};
+A.ev_zhouVisit=function(){
+ var P=[{h:'第六夜'},'有人敲门。是周福根，他站在门外，没有进屋，只是把手里的东西递给你。'];
+ if(!S.clue.C1){clue('C1');hand('ledger');P.push('“你外婆的借据，我这里有作保的抄本。”')}
+ if(!S.clue.C7){clue('C7');hand('qianCopy');P.push('“账只认账上写的名字，涂改、错写的，那一条就不作数。”')}
+ if(!S.clue.C8){clue('C8');hand('rules');P.push('“我爹留的《阴债规》，你拿去。”')}
+ P.push('“保重。”他说，说完就走了。他没有叫你的名字。');
+ if(!S.f.askedG&&S.gengtie!=='full'){S.gengtie='full';S.f.gotG=1;hand('tel3');P.push('夜里姨母的电报也到了，没等你问：“庚帖可是要用？”','',{q:HD.tel3.q})}
+ return D(P.filter(function(x){return x!==''}),[B('睡下','nn')]);
+};
+A.ev_gate=function(){
+ var P=[{h:'中元夜'},'中元夜的镇上家家摆供桌，香烛点满整条街。没有人记得你，但镇民都朝无人经过的方向作揖。'];
+ if(S.f.askedG&&!S.f.gotG){S.f.gotG=1;S.gengtie='full';hand('tel3');P.push('临出门前，姨母的回电赶到了。',{q:HD.tel3.q})}
+ return D(P,[B('前往同裕典当铺','gate',{},'子时前必须到'),B('留在老宅，不去','forced',{why:'timeout'},'超过子时，名字就归了账房')]);
+};
+
+A.dawn=function(){
+ nameLoss(1);S.day++;
+ if(S.name<=0)return A.forced({why:'zero'});
+ S.apMax=S.day===7?2:3;S.ap=S.apMax;
+ var P=[{h:'第'+['','一','二','三','四','五','六','七'][S.day]+'日 · '+dateStr()}];
+ var W={2:'天亮了。老宅里静得很，你一夜没睡踏实。',3:'又是个晴天。镇上的铺子陆续开了门，今天你要真正走进青禾镇。',4:'日头爬得很慢。你醒来时先摸了摸自己的名字，它还在。',5:'醒来时窗纸上有一道水渍，形状像一个字。',6:'中元前一日。街上已经有人在扎纸、插香。',7:'中元。天阴着，供桌已经摆满了每家门口。'};
+ P.push(W[S.day]);
+ if(S.name<=3)P.push('你在纸上写下自己的名字，墨迹自己洇开了，像水里的一滴油。');
+ else if(S.name<=6)P.push('早点铺的伙计问你贵姓，你答了，他点点头，转身又问了一遍。');
+ if(S.day===6&&S.name<=6)P.push('你写下的名字纸条、册页上的字迹又褪了一层。周福根与钱仲贤，只记得你姓沈。');
+ if(S.f.askedG&&!S.f.gotG&&S.f.askedG<S.day){S.f.gotG=1;S.gengtie='full';hand('tel3');P.push('清早，姨母的回电送到了。',{q:HD.tel3.q})}
+ return D(P,[B('起身','hub')]);
+};
+
+/* ===== 第三幕：同裕典 ===== */
+A.gate=function(){
+ return D([{h:'同裕典门前'},'镇西，沿河北行，过废桥。同裕典的招牌只剩“裕”字的半边，门板紧闭。子时将近。',{sys:S.item.kit?'你带着香烛、纸钱、火油与火柴。':'你什么也没带。'}],
+  [S.item.kit?B('点上香敬门，再呼己名','door',{k:1}):null,B('直接呼己名三遍','door',{k:0})].filter(Boolean));
+};
+A.door=function(a){
+ var P=[];if(a.k)P.push('香头的火苗朝门里偏了偏，没有灭。');
+ P.push('你喊出自己的名字，一声，两声，三声。');
+ if(S.name<=3)P.push('你的舌头在名字上绕了好几次，才找准它。');
+ P.push('第三声落下时，门板上的木纹像水一样漾开了。');
+ return D(P,[B('走进去','hall')]);
+};
+A.hall=function(){
+ sanCheck('0/1D4');
+ return D([{h:'账房大堂'},'门后不是当铺，而是一间望不到头的账房。账架一直排到暗处，每一格都塞满纸页。数不清的纸扎伙计坐在高凳上打算盘，声音完全一致，像一个人在数。'],[B('往里走','page')]);
+};
+A.page=function(){
+ sanCheck('1/1D4');
+ return D([{h:'自己的账页'},'一个伙计把一页账推到你面前。“待收”一栏写着你的名字，笔迹与你自己的一模一样。旁边是一团墨，你认出那原本是外祖母的名字。'],[B('抬起头','master')]);
+};
+A.master=function(){
+ sanCheck('1/1D8');
+ return D([{h:'账房先生'},'他从账架后走出来，穿旧长衫，戴圆框眼镜，手里拨着算盘。你看着他，却在下一秒意识到你记不起他的脸。你确信自己看着一张脸，可它在你移开视线的瞬间碎成了别的。他客气地点了点头：“来了，请坐。”'],[B('坐下','table')]);
+};
+A.table=function(){
+ var C=[B('与他谈：翻开契约条款','negStart',{},'三次失败之前，累计三次成功')];
+ if(S.clue.C3&&S.item.effigy)C.push(B('转嫁：把纸扎人交入账本','transfer',{},'须写入另一个人的真名'));
+ if(S.item.kit)C.push(B('烧账','burnStart',{},'突破伙计，毁掉账本'));
+ C.push(B('交出名字，认账','ending',{id:'repay_vol'},'你会被世界遗忘，家人得救'));
+ return D([{h:'账桌'},'他在桌后坐下，把算盘推到一边，翻开一本很厚的账。“这位客人的外祖母，一向守信。”他的语气像掌柜在对老主顾说话，不催，也不急。',{sys:'他不说谎，也不会主动说出漏洞。'}],C);
+};
+A.negStart=function(){
+ S.neg={need:3,succ:0,fail:0,auto:0,used:{},mother:null,clerks:0};
+ var C=[];
+ if(S.gengtie==='full')C.push(B('取出姨母回电，当面报出完整八字','mother',{m:'full'},'母亲的寿数一并算进来'));
+ else C.push(B('凭记忆报出母亲的年月日，说不全时辰','mother',{m:'memory'},'母亲算得进来，但要多一次成功'));
+ C.push(B('不提母亲，只谈自己的账','mother',{m:'none'},'只能保住你自己'));
+ return D([{h:'庚帖'},'“令堂的庚帖，客人可带来了？”他问得很随意，手却停在算盘上。',{sys:S.gengtie==='full'?'你有姨母回电上的完整八字。':'你没有完整的生辰八字，只有香囊里那张残缺的红纸。'}],C);
+};
+A.mother=function(a){S.neg.mother=a.m;if(a.m==='memory')S.neg.need=4;return A.board()};
+A.board=function(){
+ var n=S.neg,C=[];
+ [['C1','借据抄本'],['C7','“账只认账本上的名字”'],['C8','“可以等价物偿还”']].forEach(function(c){
+  if(S.clue[c[0]]&&!n.used[c[0]])C.push(B('出示：'+c[1],'negClue',{k:c[0]},n.auto<2?'一句话说中，自动成功':'第三条线索需要检定（普通）'))});
+ [['说服','说服','你把话说软，把理摆正'],['心理学','心理学','读他拨算盘的节奏'],['图书馆使用','图书馆使用','引一段你读过的记载'],['神秘学','神秘学','指出账页角落的那个记号']].forEach(function(s){
+  if(!n.used[s[0]]){var t=SK[s[0]],h=Math.floor(t/2);C.push(B(s[1]+'：'+s[2],'negSkill',{k:s[0]},'困难 · 约 '+h+'%（每种技能只能用一次）'))}});
+ C.push(B('放弃谈判','negBreak',{},'你会失去最后的筹码'));
+ var dots=function(x,y){var s='';for(var i=0;i<y;i++)s+=i<x?'●':'○';return s};
+ return D([{h:'谈判'},{prog:{s:dots(n.succ,n.need),f:dots(n.fail,3).replace(/●/g,'✕')}},{sys:'成功 '+n.succ+' / '+n.need+' · 失败 '+n.fail+' / 3。每次失败，名字淡去两分，并有伙计围拢。'}],C);
+};
+A.negClue=function(a){
+ var n=S.neg,k=a.k,L={
+  C1:['“借据在此，白纸黑字。”','“白纸黑字，无可争议。——倒是这里，字迹有些出入。”'],
+  C7:['“账只认账本上写下的名字，涂改或错写，该条无效。”','“‘账只认账本上写下的名字’——这一条，是有的。”'],
+  C8:['“《阴债规》第二条：本息可易，以等价之物偿者，库房亦收。”','“以等价之物偿之，库房亦收。客人想用什么来抵？”']}[k],P=[L[0],L[1]];
+ n.used[k]=1;
+ if(n.auto<2){n.auto++;n.succ++;P.push({sys:'他翻账沉默片刻，承认条款成立。成功 +1。'})}
+ else{var r=check('图书馆使用');
+  if(r.ok){n.succ++;P.push({sys:'第三条线索，你需要把它说得更严。你说得够严。成功 +1。'})}
+  else negFail(P)}
+ return D(P,[CONT('negNext')]);
+};
+function negFail(P){
+ var n=S.neg;n.fail++;nameLoss(2);var c=dr(1,3);n.clerks+=c;
+ P.push({sys:'没有说中。算盘声压了过来，'+c+' 个账房伙计围拢，你的名字又淡去两分。'});
+}
+A.negSkill=function(a){
+ var n=S.neg,k=a.k;n.used[k]=1;var r=check(k,'h'),P;
+ var L={
+  '说服':['你把话说得很软，也很慢：外祖母守信，你也守信，只是还账的方式要对。他拨了一下算盘，没有反驳。','你的话说到一半，算盘声压了过来。“客人，您说的是人情。库房不走人情。”'],
+  '心理学':['你盯着他拨算盘的手：每次你提到母亲的名字，他的珠子都会慢半拍。你抓住了那半拍。','你看不懂他。他的脸每眨一次眼就换一副，没有一副是破绽。'],
+  '图书馆使用':['你想起县志里那一行批注，把它的年份、册页、位置念给他听。他翻账，沉默片刻，承认条款成立。','你一时想不起那一行的出处，伙计们的算盘声更密了。'],
+  '神秘学':['你指着账架每页角落的同一个无面记号，说出它与阁楼纸扎人眉间朱砂点的相同来历。他的笑停了一下。“客人见识广。”','你报出的名字，他不应声，算盘声却乱了半拍，又稳住了。']}[k];
+ if(r.ok){n.succ++;P=[L[0],{sys:'成功 +1。'}]}else{P=[L[1]];negFail(P)}
+ return D(P,[CONT('negNext')]);
+};
+A.negNext=function(){
+ var n=S.neg;
+ if(S.name<=0)return A.forced({why:'neg'});
+ if(n.succ>=n.need)return A.pay();
+ if(n.fail>=3)return A.negBreak();
+ return A.board();
+};
+A.negBreak=function(){
+ var C=[B('交出名字，被迫还债','ending',{id:'repay_forced',why:'neg'},'')];
+ if(S.item.kit)C.push(B('烧账','burnStart',{},'突破伙计，毁掉账本'));
+ if(S.clue.C3&&S.item.effigy)C.push(B('转嫁：把纸扎人交入账本','transfer'));
+ return D([{h:'谈判破裂'},'算盘声突然变得凌乱，伙计们从高凳上一齐转过头。账房先生仍旧客气：“客人，条款已经说完了。”'],C);
+};
+function payTot(){var y=S.pay.years,n=0;Object.keys(S.pay.sel).forEach(function(k){if(S.pay.sel[k]){y+=PI[k].y||0;n+=PI[k].n||0}});return{y:y,n:n}}
+A.pay=function(){S.pay={sel:{},years:0};return A.payView()};
+A.payView=function(){
+ var t=payTot(),C=[];
+ Object.keys(PI).forEach(function(k){var it=PI[k];if(it.need&&!S.item[it.need])return;C.push(B((S.pay.sel[k]?'✓ ':'')+it.t,'payTog',{k:k},it.s))});
+ C.push(B('再添一年阳寿（现 '+S.pay.years+' 年）','payYears',{d:1},'亲口认下，入账不可改'));
+ if(S.pay.years>0)C.push(B('收回一年阳寿','payYears',{d:-1}));
+ var ok=t.y>=27&&t.n>=1;
+ C.push(B('两清','payDone',{},ok?'':'分量还不够',ok?0:1));
+ return D([{h:'估价'},'“三条都说得通。”他合上契约，“按账，该偿的是本寿二十七年，利名一枚。客人想用什么来抵，请说。”',{sys:'本寿 '+t.y+' / 27 年 · 利名 '+t.n+' / 1 枚。同一件东西不能重复抵付，空壳不收。'}],C);
+};
+A.payTog=function(a){S.pay.sel[a.k]=!S.pay.sel[a.k];return A.payView()};
+A.payYears=function(a){S.pay.years=Math.max(0,Math.min(20,S.pay.years+a.d));return A.payView()};
+A.payDone=function(){
+ S.lost=Object.keys(S.pay.sel).filter(function(k){return S.pay.sel[k]});
+ return A.ending({id:S.neg.mother==='none'?'neg_self':'neg_ok'});
+};
+A.transfer=function(){
+ var C=[];
+ if(S.seen.zhou)C.push(B('写下“周福根”','ending',{id:'transfer',v:'周福根'}));
+ if(S.seen.chen)C.push(B('写下“陈阿婆”','ending',{id:'transfer',v:'陈阿婆'}));
+ if(S.seen.gui)C.push(B('写下“阿桂婆”','ending',{id:'transfer',v:'阿桂婆'}));
+ C.push(B('什么都不写，让纸人先替你','transfer2'));
+ C.push(B('算了，回到账桌','table'));
+ return D([{h:'转嫁'},'纸扎人脱底的黄纸上写着一个“替”字。你要在它身上写下谁的名字？',{sys:C.length<=2?'你还没有认识过任何一个可以写上去的人。':'它只是容器，须写入一个真实存在者的名字才有效。'}],C);
+};
+A.transfer2=function(){return D(['账房先生看了一眼那张空白的脸，客气地摇头：“空壳，不收。”'],[B('回到账桌','table')])};
+A.burnStart=function(){
+ S.burn={r:0};
+ return D([{h:'烧账'},'你泼出火油，划着火柴，火苗在你手里亮了一下。伙计们一齐转过头。账架就在三步之外的暗处。'],[B('向账架冲过去','burnRun')]);
+};
+A.burnRun=function(){
+ var L=['“客人请想清楚，簿毁约毁，然簿上所系寿数，一并归还。”','“客人，那一页上，不止有您的名字。”','“还来得及。”'];
+ return D([{h:'第 '+(S.burn.r+1)+' 步'},L[S.burn.r]||L[2],{sys:'每一步都要闪避或抢路，失败会被伙计抓伤。'}],[B('闪避着前冲','burnRoll',{m:'d'},'闪避'),B('抡拳抢路','burnRoll',{m:'f'},'斗殴')]);
+};
+A.burnRoll=function(a){
+ var r=check(a.m==='d'?'闪避':'斗殴'),P;
+ if(r.ok)P=['你从两个伙计之间挤了过去。'];
+ else{hpLoss(dr(1,6));P=['你被一只纸做的手抓住肩膀，疼得像被铁钳夹过。']}
+ S.burn.r++;
+ if(S.hp<=0)return D(P.concat(['你倒在了账架前。算盘声停了。']),[B('继续','ending',{id:'repay_forced',why:'collapse'})]);
+ if(S.burn.r>=3)return D(P.concat(['你扑到了账架前。']),[B('把火按上去','ending',{id:'burn'})]);
+ return D(P,[CONT('burnRun')]);
+};
+A.forced=function(a){return A.ending({id:'repay_forced',why:a.why})};
+
+/* ===== 结局 ===== */
+var END={
+ neg_ok:{t:'两清',s:'谈判成功',hook:'温暖但缺一块 · 之后，你可以继续查其他借过阴债的人家。',san:'+1D10',
+  p:['账房先生合上账本，用算盘最后拨了一下。“两清了。”他说。','你交出的东西没有重量，可在你走出同裕典的那一刻，你清楚地感到自己的某一部分永远留在了身后。','第二天清晨，陈阿婆在门口择菜，笑着叫你“林先生”，然后用一种你从未听过的语气补了一句：“沈老太太昨儿托梦，说你们家的孩子回来了。”镇上的人一个接一个想起了她。','苏州的电报也到了：母醒。']},
+ neg_self:{t:'半页账',s:'谈判成功，只保自身',hook:'一页清了，另一页还在账上。',san:'+1D10',
+  p:['账房先生合上账本，用算盘最后拨了一下。“两清了。”他说，“只是这一页。”','“令堂那一页，客人没有带凭据。”他客气地补了一句，“账上写的名字，只有一个。”','你走出同裕典的时候天已微亮，镇上的人一个接一个想起了外祖母，也想起了你。苏州的电报到得很迟，只有四个字：母病转危。']},
+ repay_vol:{t:'已清',s:'还债',hook:'孤独但亲人得救 · “无名者”的故事，可被账房招募。',san:'+1D4',
+  p:['你在账上写下“已清”二字，笔尖划过的地方，你的名字像墨一样淡去。','走出同裕典时，天已微亮，渡口的船夫看见你，点头道：“客官要过河吗？”他没有问你的名字。','苏州的姨母在电报里写：“母病愈。”没有提你。']},
+ repay_forced:{t:'请',s:'强制还债',hook:'孤独但亲人得救 · “无名者”的故事，可被账房招募。',san:'',
+  p:['你听见远处有人在叫一个陌生的名字，你下意识回头，才意识到那是在叫你。你想应一声，却发现自己说不出那个名字。','账房先生在当铺门口等着，穿旧长衫，客气地侧身：“请。”']},
+ transfer:{t:'替',s:'转嫁',hook:'愧疚与沉默 · 被转嫁者的亲友正在寻找他。',san:'-1D6',
+  p:['你把另一个名字写在了账上，笔迹工整，每一笔都像别人替你写的。账房先生点点头：“清了。”','天亮时，镇上少了一个人，没有人记得他曾经存在。只有你记得。']},
+ burn:{t:'烬',s:'赖账',hook:'失去与自责 · 账房先生会在下一个中元时回来。',san:'-1D10',
+  p:['火舌卷过最后一格账架，伙计们像被风吹散的纸屑。账房先生站在火里，依旧客气：“客人，请节哀。”','苏州那边的电报来得很快：“母夜半而逝，走得很安静。”']}
+};
+var FWHY={zero:'你的名字磨到了尽头，再也写不出来。',timeout:'子时过去了，你没有出门。同裕典的门在远处自己开了。',neg:'谈判破裂，你的名字被收走了。',collapse:''};
+A.ending=function(a){
+ var E=END[a.id],P=[],i;
+ if(a.id==='repay_forced'&&FWHY[a.why])P.push(FWHY[a.why]);
+ E.p.forEach(function(x){P.push(x)});
+ if(a.id==='transfer')P.push('你写下的是“'+a.v+'”。');
+ if(a.id==='neg_ok'||a.id==='neg_self'){
+  S.lost.forEach(function(k){if(PI[k])P.push(PI[k].lost)});
+  if(S.pay&&S.pay.years>0)P.push('你认下了 '+S.pay.years+' 年阳寿，入了账，不可更改。');
+ }
+ var g=0;
+ if(E.san){var m=/^([+-])(\d+)D(\d+)$/.exec(E.san);g=dr(+m[2],+m[3])*(m[1]==='+'?1:-1);S.san=Math.max(0,Math.min(99,S.san+g))}
+ var seen=[];try{seen=JSON.parse(localStorage.getItem('yinzhai-end')||'[]');if(seen.indexOf(a.id)<0){seen.push(a.id);localStorage.setItem('yinzhai-end',JSON.stringify(seen))}localStorage.removeItem('yinzhai-save')}catch(e){}
+ var n=Object.keys(S.clue).filter(function(c){return c!=='C5a'}).length;
+ return{kind:'end',title:E.t,sub:E.s,p:P,hook:E.hook,rolls:[],notes:[],
+  stats:[['日期',dateStr()],['理智',S.san+(g?'（'+(g>0?'+':'')+g+'）':'')],['生命',Math.max(0,S.hp)+' / 10'],['线索',n+' / 10'],['已见结局',(seen.length||1)+' / 6']],
+  c:[B('再来一次','new'),B('回到标题','title')]};
+};
+
+/* ===== 渲染 ===== */
+function $(i){return document.getElementById(i)}
+function nameHtml(){
+ if(S.name<=0)return '<span style="opacity:.3">—</span>';
+ var ch=['林','知','微'];if(S.name<=6)ch[2]='薇';if(S.name<=3)ch[1]='之';
+ return ch.map(function(c,i){var op=Math.max(.12,Math.min(1,(S.name+(1-i)*1.5)/9));return '<span style="opacity:'+op.toFixed(2)+';filter:blur('+((1-op)*4).toFixed(1)+'px)">'+c+'</span>'}).join('');
+}
+function nameState(){return S.name>=9?'名字清楚':S.name>=7?'名字微淡':S.name>=4?'名字模糊，别人开始叫错':S.name>=1?'名字几乎看不清':'名字已被收走'}
+function hud(){
+ $('dt').innerHTML=dateStr()+'<b>'+(S.ap>0?slotName():'入夜')+'</b>';
+ var h='';for(var i=0;i<S.apMax;i++)h+='<span class="pip'+(i<S.apMax-S.ap?' off':'')+'"></span>';
+ $('pips').innerHTML=h;
+ $('nm').innerHTML=nameHtml();$('ns').textContent=nameState();
+ $('vit').innerHTML='<span class="'+(S.san<=25?'low':'')+'">理智 <b>'+S.san+'</b></span><span class="'+(S.hp<=4?'low':'')+'">生命 <b>'+Math.max(0,S.hp)+'</b></span>';
+}
+function pHtml(x){
+ if(typeof x==='string')return '<p>'+x+'</p>';
+ if(x.h)return '<h2>'+x.h+'</h2>';
+ if(x.q)return '<blockquote class="q">'+x.q+'</blockquote>';
+ if(x.sys)return '<p class="sys">'+x.sys+'</p>';
+ if(x.prog)return '<div class="prog"><div>成功 <span>'+x.prog.s+'</span></div><div>失败 <span>'+x.prog.f+'</span></div></div>';
+ return '';
+}
+function rollHtml(r){
+ var lv;
+ if(r.sk==='理智')lv=r.ok?'通过':'未通过';
+ else if(r.fum)lv='大失败';
+ else if(r.ok)lv=(r.diff==='n'&&r.v<=Math.floor(r.t/5))?'极难成功':(r.diff==='n'&&r.v<=Math.floor(r.t/2))?'困难成功':'成功';
+ else lv='失败';
+ var cond=r.sk==='理智'?'≤'+r.need:DIFFN[r.diff]+' ≤'+r.need;
+ var net=r.net>0?' · 奖励骰':r.net<0?' · 惩罚骰':'';
+ return '<span class="roll '+(r.ok?'ok':'bad')+'"><b>'+r.sk+'</b><em>'+cond+net+'</em>掷出 <i>'+r.v+'</i><u>'+lv+'</u>'+(r.adj?'<em>'+r.adj+'</em>':'')+'</span>';
+}
+function titleHtml(){
+ var seen=[],save=false;
+ try{seen=JSON.parse(localStorage.getItem('yinzhai-end')||'[]')}catch(e){}
+ try{save=!!localStorage.getItem('yinzhai-save')}catch(e){}
+ return '<div class="tt"><div class="vt"><span class="big">阴债</span><span class="sub">丙寅年七月 · 青禾镇</span></div><div class="seal">中元<br>七日</div></div>'+
+ '<p class="lede">外祖母去世了，留下一笔二十七年的债。债主客气，守约，不催，也不等。七天之内，你要决定怎么还，或者还不还。</p>'+
+ '<ul class="how"><li>每天三个时段，每个时段做一件事。到了夜里，会有事找上门。</li><li>检定掷一百面骰，点数不高于技能值即成功。失败只耗时间，线索总有别的路。</li><li>你的名字会一天天变淡。淡到尽头，它就不再属于你。</li></ul>'+
+ '<div class="tb"><button class="go" data-a="new">开始</button>'+(save?'<button class="go alt" data-a="continue">继续上次的进度</button>':'')+'</div>'+
+ '<p class="foot">单人调查，约 25 分钟 · 已见结局 '+seen.length+' / 6</p>';
+}
+var SUBOK={loc:1,payTog:1,payYears:1,payDone:1};
+function render(){
+ var c=S.cur,isT=c.kind==='title';
+ document.body.classList.toggle('is-title',isT);
+ if(isT){$('title').innerHTML=titleHtml();$('title').scrollTop=0;return}
+ hud();
+ var h='';
+ if(c.kind==='end'){
+  h+='<div class="endt"><div class="stamp">'+c.title+'</div><div class="es">'+c.sub+'</div></div>';
+ }
+ 
+ if(c.rolls&&c.rolls.length)h+='<div class="rolls">'+c.rolls.map(rollHtml).join('')+'</div>';
+ h+=c.p.map(pHtml).join('');
+ 
+ if(c.kind==='end'){
+  h+='<div class="stats">'+c.stats.map(function(s){return '<div>'+s[0]+' <b>'+s[1]+'</b></div>'}).join('')+'</div><div class="hook">'+c.hook+'</div>';
+ }
+ var card=$('card');card.style.animation='none';void card.offsetWidth;card.style.animation='';
+ card.innerHTML=h;
+ $('choices').innerHTML=c.c.map(function(b,i){return '<button class="ch" data-i="'+i+'"'+(b.x?' disabled':'')+'><b>'+b.t+'</b>'+((b.x&&typeof b.x==='string')?'<small>'+b.x+'</small>':(b.s&&(SUBOK[b.a]||b.x))?'<small>'+b.s+'</small>':'')+'</button>'}).join('');
+ $('main').scrollTop=0;
+}
+function go(a,p){
+ if(!A[a]){return}
+ var d=A[a](p||{});S.cur=d;
+ try{if(d.kind!=='title')localStorage.setItem('yinzhai-save',JSON.stringify(S))}catch(e){}
+ render();
+}
+/* ===== 抽屉：手札 / 线索 / 行装 ===== */
+function sheet(tab){
+ var h='',t={hand:'手札',clue:'线索',bag:'行装'}[tab];
+ if(tab==='hand'){
+  var ks=Object.keys(HD).filter(function(k){return S.hand[k]});
+  h=ks.length?ks.map(function(k){return '<div class="sc"><h4>'+HD[k].t+'</h4><blockquote class="q">'+HD[k].q+'</blockquote></div>'}).join(''):'<p class="em">还没有拿到任何一张纸。</p>';
+ }else if(tab==='clue'){
+  h=Object.keys(CL).map(function(k){
+   if(S.clue[k])return '<div class="sc"><h4>'+k+' · '+CL[k][0]+'</h4><p>'+CL[k][1]+'</p></div>';
+   if(k==='C5'&&S.clue.C5a)return '<div class="sc"><h4>C5 · 外祖母的声音</h4><p>“别……还……去……周家……”只听到前半句。</p></div>';
+   return '<div class="sc un"><h4>'+k+' · 尚未得知</h4></div>'}).join('');
+ }else{
+  var g=S.gengtie==='full'?'完整八字':S.gengtie==='fragment'?'残缺':'尚无';
+  var rows=[['银元',S.silver],['生命',Math.max(0,S.hp)+' / 10'],['外祖母的银锁',S.item.lock?'随身':'已抵出'],['旧书',S.item.book?'随身':'—'],['香囊',S.item.sachet?'随身':'—'],['纸扎人',S.item.effigy?'带下了楼':S.clue.C3?'仍在阁楼':'—'],['香烛纸钱火油火柴',S.item.kit?'已备':'—'],['母亲的庚帖',g]];
+  h=rows.map(function(r){return '<div class="bl"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>'}).join('');
+ }
+ $('sp').innerHTML='<h3><span>'+t+'</span><button class="sx" id="sx">合上</button></h3>'+h;
+ $('sheet').classList.add('on');$('sx').focus();
+}
+function bind(){
+ $('choices').addEventListener('click',function(e){var b=e.target.closest?e.target.closest('.ch'):null;if(!b||b.disabled)return;var c=S.cur.c[+b.getAttribute('data-i')];if(c)go(c.a,c.p)});
+ $('title').addEventListener('click',function(e){var b=e.target.closest?e.target.closest('.go'):null;if(b)go(b.getAttribute('data-a'))});
+ $('tabs').addEventListener('click',function(e){var b=e.target.closest?e.target.closest('.tab'):null;if(b&&S)sheet(b.getAttribute('data-tab'))});
+ $('sheet').addEventListener('click',function(e){if(e.target.id==='sheet'||e.target.id==='sx')$('sheet').classList.remove('on')});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')$('sheet').classList.remove('on')});
+}
+function start(data){
+ bind();
+ if(data&&data.day&&data.cur){S=data}else{S=fresh();S.cur=A.title()}
+ render();
+}
+try{if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(function(){return S})}catch(e){}
+window.__yz={A:A,go:go,get S(){return S},set S(v){S=v},fresh:fresh,start:start};
+if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
+else start(window.claude&&window.claude.hot&&window.claude.hot.data?window.claude.hot.data:{});
+})();
+</script>
+</body>
+</html>
